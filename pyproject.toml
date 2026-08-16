@@ -28,7 +28,8 @@ dependencies = [
     "onnx",
     "onnxruntime",
     "opencv-python-headless",
-    "tencentcloud-sdk-python-tmt",
+    # 3.1.x no longer exposes TextTranslateRequest/TextTranslateResponse.
+    "tencentcloud-sdk-python-tmt<3.1.0",
     "pdfminer-six==20250416",
     "gradio_pdf>=0.0.21",
     "pikepdf",

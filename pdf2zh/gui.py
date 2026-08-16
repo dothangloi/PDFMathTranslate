@@ -2,7 +2,6 @@ import asyncio
 import cgi
 import os
 import shutil
-import socket
 import uuid
 from asyncio import CancelledError
 from pathlib import Path
@@ -31,6 +30,7 @@ from pdf2zh.translator import (
     ArgosTranslator,
     GeminiTranslator,
     GoogleTranslator,
+    LMStudioTranslator,
     MiniMaxTranslator,
     ModelScopeTranslator,
     OllamaTranslator,
@@ -80,6 +80,7 @@ service_map: dict[str, BaseTranslator] = {
     "Xinference": XinferenceTranslator,
     "AzureOpenAI": AzureOpenAITranslator,
     "OpenAI": OpenAITranslator,
+    "LM Studio": LMStudioTranslator,
     "Zhipu": ZhipuTranslator,
     "ModelScope": ModelScopeTranslator,
     "Silicon": SiliconTranslator,
@@ -110,6 +111,7 @@ lang_map = {
     "Russian": "ru",
     "Spanish": "es",
     "Italian": "it",
+    "Vietnamese": "vi",
 }
 
 # The following variable associate strings with page ranges
@@ -412,6 +414,7 @@ def babeldoc_translate_file(**kwargs):
         XinferenceTranslator,
         AzureOpenAITranslator,
         OpenAITranslator,
+        LMStudioTranslator,
         ZhipuTranslator,
         ModelScopeTranslator,
         SiliconTranslator,
@@ -846,16 +849,6 @@ def parse_user_passwd(file_path: str) -> tuple:
     return tuple_list, content
 
 
-def _has_ipv6() -> bool:
-    """Check whether the system can bind an IPv6 socket."""
-    try:
-        sock = socket.socket(socket.AF_INET6, socket.SOCK_STREAM)
-        sock.close()
-        return True
-    except OSError:
-        return False
-
-
 def setup_gui(
     share: bool = False, auth_file: list = ["", ""], server_port=7860
 ) -> None:
@@ -879,14 +872,10 @@ def setup_gui(
         demo.launch(server_name="0.0.0.0", max_file_size="5mb", inbrowser=True)
         return
 
-    # Try binding addresses in order: "::" accepts both IPv4+IPv6 on most
-    # dual-stack systems, "0.0.0.0" is IPv4-only, "127.0.0.1" is loopback,
-    # and finally fall back to Gradio's share mode.
-    bind_addresses = []
-    if _has_ipv6():
-        bind_addresses.append("[::]")
-    bind_addresses.append("0.0.0.0")
-    bind_addresses.append("127.0.0.1")
+    # An IPv6 wildcard address produces http://[::]:PORT, which is a bind
+    # address rather than a browser destination. Prefer IPv4 so Gradio's
+    # local accessibility check and automatic browser launch both work.
+    bind_addresses = ["0.0.0.0", "127.0.0.1"]
 
     for addr in bind_addresses:
         try:

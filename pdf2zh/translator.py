@@ -1122,6 +1122,49 @@ class OpenAIlikedTranslator(OpenAITranslator):
         return content
 
 
+class LMStudioTranslator(OpenAITranslator):
+    """Translate with an OpenAI-compatible model served by LM Studio."""
+
+    name = "lmstudio"
+    envs = {
+        "LMSTUDIO_BASE_URL": "http://127.0.0.1:1234/v1",
+        "LMSTUDIO_MODEL": "qwen/qwen3-8b",
+        "LMSTUDIO_API_KEY": "lm-studio",
+    }
+    lang_map = {
+        "zh": "Simplified Chinese",
+        "zh-tw": "Traditional Chinese",
+        "en": "English",
+        "fr": "French",
+        "de": "German",
+        "ja": "Japanese",
+        "ko": "Korean",
+        "ru": "Russian",
+        "es": "Spanish",
+        "it": "Italian",
+        "vi": "Vietnamese",
+    }
+    CustomPrompt = True
+
+    def __init__(
+        self, lang_in, lang_out, model, envs=None, prompt=None, ignore_cache=False
+    ):
+        self.set_envs(envs)
+        if not model:
+            model = self.envs["LMSTUDIO_MODEL"]
+        super().__init__(
+            lang_in,
+            lang_out,
+            model,
+            base_url=self.envs["LMSTUDIO_BASE_URL"],
+            api_key=self.envs["LMSTUDIO_API_KEY"] or "lm-studio",
+            prompt=prompt,
+            ignore_cache=ignore_cache,
+        )
+        # Non-streaming responses are supported by all LM Studio models.
+        self.stream = False
+
+
 class QwenMtTranslator(OpenAITranslator):
     """
     Use Qwen-MT model from Aliyun. it's designed for translating.
@@ -1175,6 +1218,7 @@ class QwenMtTranslator(OpenAITranslator):
             "ru": "Russian",
             "es": "Spanish",
             "it": "Italian",
+            "vi": "Vietnamese",
         }
 
         return langdict[input_lang]
